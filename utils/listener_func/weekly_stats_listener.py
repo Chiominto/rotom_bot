@@ -122,6 +122,22 @@ async def weekly_stats_listener(
             monthly_requirement_mark=False,
         )
 
+    clan_members_stats = parse_clan_stats_message(embed_description)
+    from utils.cache.celestial_members_cache import (
+        fetch_user_id_by_user_name_or_pokemeow_name_cache,
+    )
+
+    resolved_clan_members = []
+    command_user_page_catches = None
+    for username, catches, fishes in clan_members_stats:
+        if username == "neverlikenever_42984":
+            member_id = 1327864338018730044
+        else:
+            member_id = fetch_user_id_by_user_name_or_pokemeow_name_cache(username)
+        resolved_clan_members.append((username, catches, fishes, member_id))
+        if member_id == command_user_id:
+            command_user_page_catches = catches
+
     top_line_catches = 0
     # PokéMeow has used both "with 1,234 catches" and "for Catches — 1234".
     user_top_line_match = re.search(
@@ -132,6 +148,19 @@ async def weekly_stats_listener(
     top_line_catches = 0
     if user_top_line_match:
         top_line_catches = int(user_top_line_match.group(1).replace(",", ""))
+        if (
+            command_user_page_catches is not None
+            and command_user_page_catches != top_line_catches
+        ):
+            pretty_log(
+                "warning",
+                f"Weekly stats top-line mismatch for {command_user_name}: "
+                f"top line={top_line_catches}, ranked row={command_user_page_catches}; "
+                "using the ranked row.",
+                label="💠 WEEKLY STATS PARSE",
+                bot=bot,
+            )
+            top_line_catches = command_user_page_catches
         debug_log(
             f"Parsed top line catches for {command_user_name}: {top_line_catches} (page={current_page})"
         )
@@ -159,25 +188,14 @@ async def weekly_stats_listener(
     else:
         debug_log("Could not parse top line catches from embed description.")
 
-    # Parse clan members stats
-    clan_members_stats = parse_clan_stats_message(embed_description)
     debug_log(f"Parsed clan member stats entries: {len(clan_members_stats)}")
     if not clan_members_stats:
         debug_log("No clan member stats parsed from embed description. Exiting.")
         return
 
-    # Resolve member IDs from parsed stats names
-    from utils.cache.celestial_members_cache import \
-        fetch_user_id_by_user_name_or_pokemeow_name_cache
-
     upserts_count = 0
     goal_checks_count = 0
-    for username, catches, fishes in clan_members_stats:
-        # Manually set member_id for this user before anything else
-        if username == "neverlikenever_42984":
-            member_id = 1327864338018730044
-        else:
-            member_id = fetch_user_id_by_user_name_or_pokemeow_name_cache(username)
+    for username, catches, fishes, member_id in resolved_clan_members:
         if member_id is None:
             pretty_log(
                 "info",
