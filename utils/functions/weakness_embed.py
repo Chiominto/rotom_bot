@@ -159,6 +159,8 @@ def get_pokemon_from_input(pokemon_input: str):
             shiny_golden_tag = tag
             break
 
+    pokemon = re.sub(r"\s+\(christmas\)$", "", pokemon).strip()
+
     # Normalize Unown forms/symbol variants to base Unown for weakness lookup.
     # Examples: "unown a", "unown-a", "unown ?", "unown(!)".
     compact_unown = re.sub(r"[\s\-_/()]+", "", pokemon)

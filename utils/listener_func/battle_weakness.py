@@ -270,6 +270,12 @@ async def weakness_chart(bot: discord.Client, message: discord.Message):
         embed_to_send = build_user_weakness_embed_w_o_cache(
             pokemon_input=enemy_pokemon, raw_display_type=display_type
         )
+        if embed_to_send is None:
+            pretty_log(
+                "warn",
+                f"Could not build weakness embed for enemy '{enemy_pokemon}' in {message.channel.name}",
+            )
+            return
         await _retry_discord_send(lambda: message.channel.send(embed=embed_to_send))
         if different_name and member:
             await update_user_name(bot, member.id, user_name)
